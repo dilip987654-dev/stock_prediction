@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}My Profile — StockSense AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem">
+
+  <!-- PROFILE HERO -->
+  <div class="profile-hero">
+    <div class="avatar-circle">
+      {% if user.profile.avatar %}
+        <img src="{{ user.profile.avatar.url }}" alt="avatar">
+      {% else %}
+        {{ user.first_name|first|upper|default:user.username|first|upper }}
+      {% endif %}
+    </div>
+    <div style="flex:1">
+      <h1 style="font-size:1.8rem;font-weight:800;letter-spacing:-.02em">
+        {{ user.get_full_name|default:user.username }}
+      </h1>
+      <div class="text-muted" style="font-size:.9rem">@{{ user.username }} · {{ user.email }}</div>
+      <div class="flex gap-1 mt-2" style="flex-wrap:wrap">
+        <span class="badge badge-blue">📅 Joined {{ stats.member_since|date:"M Y" }}</span>
+        <span class="badge badge-green">🔮 {{ stats.total_predictions }} Predictions</span>
+        {% if user.profile.preferred_symbol %}
+          <span class="badge badge-yellow">⭐ Favourite: {{ user.profile.preferred_symbol }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <a href="{% url 'predict' %}" class="btn btn-primary">🔮 New Prediction</a>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:1.5rem;align-items:start">
+
+    <!-- EDIT PROFILE -->
+    <div>
+      <h2 class="section-title">✏️ Edit Profile</h2>
+      <div class="predict-card">
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div class="form-group">
+              <label class="form-label">First Name</label>
+              {{ form.first_name }}
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name</label>
+              {{ form.last_name }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            {{ form.email }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            {{ form.phone }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Bio</label>
+            {{ form.bio }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Favourite Stock Symbol</label>
+            {{ form.preferred_symbol }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Profile Avatar</label>
+            {{ form.avatar }}
+          </div>
+
+          <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- PREDICTION HISTORY SIDEBAR -->
+    <div>
+      <h2 class="section-title">🕐 Recent Predictions</h2>
+      {% if history %}
+        <div style="display:flex;flex-direction:column;gap:.8rem">
+          {% for p in history %}
+          <div class="card" style="padding:1rem">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-accent">{{ p.symbol }}</span>
+              <span class="badge {% if p.signal == 'BUY' %}badge-green{% elif p.signal == 'SELL' %}badge-red{% else %}badge-yellow{% endif %}">
+                {{ p.signal }}
+              </span>
+            </div>
+            <div class="flex justify-between mt-1">
+              <span class="text-muted" style="font-size:.82rem">Close ₹{{ p.close_price }}</span>
+              <span class="font-bold">→ ₹{{ p.predicted_price }}</span>
+            </div>
+            <div style="margin-top:.5rem">
+              <div class="flex justify-between" style="font-size:.78rem;color:var(--muted);margin-bottom:.25rem">
+                <span>Confidence</span><span>{{ p.confidence }}%</span>
+              </div>
+              <div class="confidence-bar">
+                <div class="confidence-fill" style="width:{{ p.confidence }}%"></div>
+              </div>
+            </div>
+            <div class="text-muted" style="font-size:.75rem;margin-top:.4rem">{{ p.created_at|date:"d M Y · H:i" }}</div>
+          </div>
+          {% endfor %}
+          <a href="{% url 'results' %}" class="btn btn-outline btn-sm" style="justify-content:center">View All Results →</a>
+        </div>
+      {% else %}
+        <div class="card text-center" style="padding:2rem;color:var(--muted)">
+          <div style="font-size:2rem;margin-bottom:.5rem">🔮</div>
+          <p>No predictions yet.</p>
+          <a href="{% url 'predict' %}" class="btn btn-primary btn-sm mt-2">Make First Prediction</a>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

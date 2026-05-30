@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Login — StockSense AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:4rem;padding-bottom:3rem">
+  <div class="form-card">
+
+    <div class="text-center mb-3">
+      <div style="font-size:2.5rem;margin-bottom:.5rem">🔑</div>
+      <h2>Welcome Back</h2>
+      <p class="sub">Sign in to access your predictions and portfolio</p>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        {{ form.username }}
+        {% if form.non_field_errors %}
+          <div class="text-red" style="font-size:.83rem;margin-top:.3rem">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        {{ form.password }}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:.5rem">🔑 Sign In</button>
+    </form>
+
+    <div class="form-divider">or</div>
+    <p class="text-center text-muted" style="font-size:.9rem">
+      New to StockSense AI? <a href="{% url 'register' %}" class="form-link">Create free account →</a>
+    </p>
+
+    <div style="margin-top:1.5rem;background:rgba(0,212,255,.05);border:1px solid var(--border);border-radius:9px;padding:1rem;font-size:.83rem;color:var(--muted);text-align:center">
+      🧪 <strong style="color:var(--text)">Demo:</strong> Register a new account to get started instantly.
+    </div>
+  </div>
+</div>
+{% endblock %}

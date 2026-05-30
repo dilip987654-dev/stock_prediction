@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Prediction Results — StockSense AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem">
+
+  <div class="page-header">
+    <h1>📊 Prediction Results</h1>
+    <p>Complete history of your NIFTY50 stock price predictions</p>
+  </div>
+
+  <!-- SUMMARY STATS -->
+  <div class="grid-4 mb-3">
+    <div class="card text-center">
+      <div class="card-title">Total Predictions</div>
+      <div class="stat-number text-accent">{{ predictions.count }}</div>
+    </div>
+    <div class="card text-center">
+      <div class="card-title">BUY Signals</div>
+      <div class="stat-number text-green">{{ buy_count }}</div>
+    </div>
+    <div class="card text-center">
+      <div class="card-title">SELL Signals</div>
+      <div class="stat-number text-red">{{ sell_count }}</div>
+    </div>
+    <div class="card text-center">
+      <div class="card-title">HOLD Signals</div>
+      <div class="stat-number" style="color:var(--yellow)">{{ hold_count }}</div>
+    </div>
+  </div>
+
+  {% if predictions %}
+
+  <!-- SIGNAL DISTRIBUTION -->
+  {% if predictions.count > 0 %}
+  <div class="card mb-3">
+    <div class="section-header">📈 Signal Distribution</div>
+    <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+      {% if buy_count > 0 %}
+      <div style="flex:{{ buy_count }};min-width:60px">
+        <div style="background:rgba(0,230,118,.2);border:1px solid var(--green);border-radius:8px;padding:.6rem;text-align:center">
+          <div class="font-bold text-green">{{ buy_count }}</div>
+          <div class="text-muted" style="font-size:.78rem">BUY</div>
+        </div>
+      </div>
+      {% endif %}
+      {% if hold_count > 0 %}
+      <div style="flex:{{ hold_count }};min-width:60px">
+        <div style="background:rgba(255,214,0,.1);border:1px solid var(--yellow);border-radius:8px;padding:.6rem;text-align:center">
+          <div class="font-bold" style="color:var(--yellow)">{{ hold_count }}</div>
+          <div class="text-muted" style="font-size:.78rem">HOLD</div>
+        </div>
+      </div>
+      {% endif %}
+      {% if sell_count > 0 %}
+      <div style="flex:{{ sell_count }};min-width:60px">
+        <div style="background:rgba(255,82,82,.1);border:1px solid var(--red);border-radius:8px;padding:.6rem;text-align:center">
+          <div class="font-bold text-red">{{ sell_count }}</div>
+          <div class="text-muted" style="font-size:.78rem">SELL</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- TABLE -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:1.2rem 1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+      <h2 style="font-size:1rem;font-weight:700">All Predictions</h2>
+      <a href="{% url 'predict' %}" class="btn btn-primary btn-sm">🔮 New Prediction</a>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Date & Time</th>
+            <th>Symbol</th>
+            <th>Close Price</th>
+            <th>Predicted</th>
+            <th>Change</th>
+            <th>Signal</th>
+            <th>Confidence</th>
+            <th>RSI</th>
+            <th>MACD</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in predictions %}
+          {% with change=p.predicted_price|add:"-"|add:p.close_price %}
+          <tr>
+            <td class="text-muted" style="font-size:.8rem">{{ forloop.counter }}</td>
+            <td style="font-size:.82rem;color:var(--muted);white-space:nowrap">{{ p.created_at|date:"d M Y" }}<br>{{ p.created_at|date:"H:i" }}</td>
+            <td><span class="font-bold text-accent">{{ p.symbol }}</span></td>
+            <td>₹{{ p.close_price }}</td>
+            <td class="font-bold">₹{{ p.predicted_price }}</td>
+            <td>
+              {% with pct=p.predicted_price %}
+              <span class="{% if p.predicted_price > p.close_price %}text-green{% else %}text-red{% endif %}" style="font-weight:700">
+                {% if p.predicted_price > p.close_price %}▲{% else %}▼{% endif %}
+                ₹{% widthratio p.predicted_price p.close_price 1 %}
+              </span>
+              {% endwith %}
+            </td>
+            <td>
+              <span class="badge {% if p.signal == 'BUY' %}badge-green{% elif p.signal == 'SELL' %}badge-red{% else %}badge-yellow{% endif %}">
+                {% if p.signal == 'BUY' %}📈{% elif p.signal == 'SELL' %}📉{% else %}➡️{% endif %}
+                {{ p.signal }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;align-items:center;gap:.5rem;min-width:90px">
+                <div class="confidence-bar" style="flex:1;height:5px">
+                  <div class="confidence-fill" style="width:{{ p.confidence }}%"></div>
+                </div>
+                <span style="font-size:.8rem;color:var(--muted)">{{ p.confidence }}%</span>
+              </div>
+            </td>
+            <td>
+              <span class="{% if p.rsi > 70 %}text-red{% elif p.rsi < 30 %}text-green{% else %}text-muted{% endif %}" style="font-size:.85rem">
+                {{ p.rsi|floatformat:1 }}
+              </span>
+            </td>
+            <td>
+              <span class="{% if p.macd > 0 %}text-green{% else %}text-red{% endif %}" style="font-size:.85rem">
+                {{ p.macd|floatformat:2 }}
+              </span>
+            </td>
+          </tr>
+          {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- EMPTY STATE -->
+  <div class="card text-center" style="padding:4rem 2rem">
+    <div style="font-size:3.5rem;margin-bottom:1rem">🔮</div>
+    <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:.5rem">No Predictions Yet</h2>
+    <p class="text-muted mb-3">You haven't run any predictions yet. Start forecasting NIFTY50 stocks now!</p>
+    <a href="{% url 'predict' %}" class="btn btn-primary">🚀 Make Your First Prediction</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

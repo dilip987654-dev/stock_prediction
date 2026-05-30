@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% block title %}StockSense AI — NIFTY50 Prediction Platform{% endblock %}
+
+{% block content %}
+
+<!-- TICKER TAPE -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    {% for s in market %}
+      <div class="ticker-item">
+        <span class="sym">{{ s.symbol }}</span>
+        <span>₹{{ s.price }}</span>
+        <span class="{% if s.change >= 0 %}up{% else %}dn{% endif %}">
+          {% if s.change >= 0 %}▲{% else %}▼{% endif %} {{ s.change|floatformat:2 }}%
+        </span>
+      </div>
+    {% endfor %}
+    {% for s in market %}
+      <div class="ticker-item">
+        <span class="sym">{{ s.symbol }}</span>
+        <span>₹{{ s.price }}</span>
+        <span class="{% if s.change >= 0 %}up{% else %}dn{% endif %}">
+          {% if s.change >= 0 %}▲{% else %}▼{% endif %} {{ s.change|floatformat:2 }}%
+        </span>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">🤖 LSTM Neural Network · NIFTY50</div>
+  <h1>Predict <span class="highlight">Stock Prices</span><br/>with AI Precision</h1>
+  <p>Advanced LSTM deep learning model trained on NIFTY50 data with 14 technical indicators for next-day price forecasting.</p>
+  <div class="hero-btns">
+    {% if user.is_authenticated %}
+      <a href="{% url 'predict' %}" class="btn btn-primary">🔮 Run Prediction</a>
+      <a href="{% url 'results' %}" class="btn btn-outline">📊 My Results</a>
+    {% else %}
+      <a href="{% url 'register' %}" class="btn btn-primary">🚀 Get Started Free</a>
+      <a href="{% url 'login' %}" class="btn btn-outline">🔑 Login</a>
+    {% endif %}
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="container mt-4 mb-3">
+  <div class="grid-4">
+    <div class="card text-center">
+      <div class="card-title">Model Architecture</div>
+      <div class="card-value text-accent">LSTM</div>
+      <div class="text-muted" style="font-size:.82rem">3-Layer Deep Network</div>
+    </div>
+    <div class="card text-center">
+      <div class="card-title">Technical Indicators</div>
+      <div class="card-value text-green">14</div>
+      <div class="text-muted" style="font-size:.82rem">MA, EMA, MACD, RSI +</div>
+    </div>
+    <div class="card text-center">
+      <div class="card-title">Time Steps</div>
+      <div class="card-value" style="color:var(--accent2)">60</div>
+      <div class="text-muted" style="font-size:.82rem">Days of Sequence Data</div>
+    </div>
+    <div class="card text-center">
+      <div class="card-title">NIFTY50 Stocks</div>
+      <div class="card-value" style="color:var(--yellow)">50</div>
+      <div class="text-muted" style="font-size:.82rem">All Major Indices</div>
+    </div>
+  </div>
+</div>
+
+<!-- MARKET OVERVIEW -->
+<div class="container mt-3">
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:1.5rem;align-items:start">
+
+    <div>
+      <h2 class="section-title">📈 Market Overview — NIFTY50</h2>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="market-table">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Company</th>
+              <th>Price (₹)</th>
+              <th>Change</th>
+              <th>Signal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in market %}
+            <tr>
+              <td><span class="font-bold text-accent">{{ s.symbol }}</span></td>
+              <td>{{ s.name }}</td>
+              <td class="font-bold">₹{{ s.price }}</td>
+              <td>
+                <span class="badge {% if s.change >= 0 %}badge-green{% else %}badge-red{% endif %}">
+                  {% if s.change >= 0 %}▲{% else %}▼{% endif %} {{ s.change|floatformat:2 }}%
+                </span>
+              </td>
+              <td>
+                <span class="badge {% if s.change > 0.5 %}badge-green{% elif s.change < -0.5 %}badge-red{% else %}badge-yellow{% endif %}">
+                  {% if s.change > 0.5 %}BUY{% elif s.change < -0.5 %}SELL{% else %}HOLD{% endif %}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div>
+      {% if user.is_authenticated and recent_predictions %}
+        <h2 class="section-title">🕐 Recent Predictions</h2>
+        <div style="display:flex;flex-direction:column;gap:.8rem">
+          {% for p in recent_predictions %}
+          <div class="card" style="padding:1rem">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold text-accent">{{ p.symbol }}</span>
+              <span class="badge {% if p.signal == 'BUY' %}badge-green{% elif p.signal == 'SELL' %}badge-red{% else %}badge-yellow{% endif %}">
+                {{ p.signal }}
+              </span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-muted" style="font-size:.82rem">Predicted</span>
+              <span class="font-bold">₹{{ p.predicted_price }}</span>
+            </div>
+            <div class="text-muted" style="font-size:.78rem;margin-top:.3rem">{{ p.created_at|date:"d M Y, H:i" }}</div>
+          </div>
+          {% endfor %}
+          <a href="{% url 'results' %}" class="btn btn-outline btn-sm" style="justify-content:center">View All Results →</a>
+        </div>
+
+      {% else %}
+        <!-- FEATURE CARDS -->
+        <h2 class="section-title">⚙️ How It Works</h2>
+        <div style="display:flex;flex-direction:column;gap:.8rem">
+          <div class="card" style="padding:1rem">
+            <div style="font-size:1.4rem;margin-bottom:.5rem">1️⃣</div>
+            <div class="font-bold mb-1">Enter Stock Data</div>
+            <div class="text-muted" style="font-size:.85rem">Input OHLCV data + technical indicators for any NIFTY50 stock.</div>
+          </div>
+          <div class="card" style="padding:1rem">
+            <div style="font-size:1.4rem;margin-bottom:.5rem">2️⃣</div>
+            <div class="font-bold mb-1">LSTM Processing</div>
+            <div class="text-muted" style="font-size:.85rem">Our 3-layer LSTM model analyzes 60-day sequences to detect patterns.</div>
+          </div>
+          <div class="card" style="padding:1rem">
+            <div style="font-size:1.4rem;margin-bottom:.5rem">3️⃣</div>
+            <div class="font-bold mb-1">Get Prediction</div>
+            <div class="text-muted" style="font-size:.85rem">Receive next-day price forecast with BUY/SELL/HOLD signal and confidence score.</div>
+          </div>
+          {% if not user.is_authenticated %}
+          <a href="{% url 'register' %}" class="btn btn-primary" style="justify-content:center">🚀 Start Predicting</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- MODEL ARCHITECTURE INFO -->
+<div class="container mt-4 mb-2">
+  <h2 class="section-title">🧠 Model Architecture</h2>
+  <div class="grid-3">
+    <div class="card">
+      <div style="font-size:2rem;margin-bottom:.7rem">🔷</div>
+      <div class="font-bold mb-1">Feature Engineering</div>
+      <div class="text-muted" style="font-size:.88rem">MA(10,20,50) · EMA(12,26) · MACD · RSI(14) · Volume MA — all computed per-symbol to capture individual stock dynamics.</div>
+    </div>
+    <div class="card">
+      <div style="font-size:2rem;margin-bottom:.7rem">🧬</div>
+      <div class="font-bold mb-1">LSTM Layers</div>
+      <div class="text-muted" style="font-size:.88rem">128→64→32 unit stacked LSTM with Dropout(0.2), BatchNormalization, and Dense output layers compiled with Huber loss.</div>
+    </div>
+    <div class="card">
+      <div style="font-size:2rem;margin-bottom:.7rem">📉</div>
+      <div class="font-bold mb-1">Training Strategy</div>
+      <div class="text-muted" style="font-size:.88rem">80/20 train-test split · EarlyStopping · ReduceLROnPlateau · MinMaxScaler normalization · 60-step time sequences.</div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

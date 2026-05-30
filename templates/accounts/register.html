@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Register — StockSense AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:3rem;padding-bottom:3rem">
+  <div class="form-card">
+
+    <div class="text-center mb-3">
+      <div style="font-size:2.5rem;margin-bottom:.5rem">📊</div>
+      <h2>Create Account</h2>
+      <p class="sub">Join StockSense AI and start predicting NIFTY50 stocks</p>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="form-group">
+          <label class="form-label">First Name</label>
+          {{ form.first_name }}
+          {% if form.first_name.errors %}<div class="text-red" style="font-size:.8rem;margin-top:.3rem">{{ form.first_name.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          {{ form.last_name }}
+          {% if form.last_name.errors %}<div class="text-red" style="font-size:.8rem;margin-top:.3rem">{{ form.last_name.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        {{ form.email }}
+        {% if form.email.errors %}<div class="text-red" style="font-size:.8rem;margin-top:.3rem">{{ form.email.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        {{ form.username }}
+        {% if form.username.errors %}<div class="text-red" style="font-size:.8rem;margin-top:.3rem">{{ form.username.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Phone Number <span class="text-muted">(optional)</span></label>
+        {{ form.phone }}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        {{ form.password1 }}
+        {% if form.password1.errors %}<div class="text-red" style="font-size:.8rem;margin-top:.3rem">{{ form.password1.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        {{ form.password2 }}
+        {% if form.password2.errors %}<div class="text-red" style="font-size:.8rem;margin-top:.3rem">{{ form.password2.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div style="background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.2);border-radius:8px;padding:.8rem;margin-bottom:1.2rem;font-size:.82rem;color:var(--muted)">
+        🔒 By registering you agree that predictions are for educational purposes only and not financial advice.
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">🚀 Create Account</button>
+    </form>
+
+    <div class="form-divider">or</div>
+    <p class="text-center text-muted" style="font-size:.9rem">
+      Already have an account? <a href="{% url 'login' %}" class="form-link">Sign in here →</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

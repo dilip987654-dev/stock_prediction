@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Predict Stock Price — StockSense AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem">
+
+  <div class="page-header">
+    <h1>🔮 Stock Price Prediction</h1>
+    <p>Enter today's market data for a NIFTY50 stock to forecast tomorrow's closing price</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr {% if result %}400px{% endif %};gap:1.5rem;align-items:start">
+
+    <!-- FORM -->
+    <div class="predict-card">
+      <form method="post" novalidate id="predict-form">
+        {% csrf_token %}
+
+        <!-- SYMBOL -->
+        <div class="section-header">📌 Stock Selection</div>
+        <div class="form-group mb-3">
+          <label class="form-label">NIFTY50 Symbol</label>
+          {{ form.symbol }}
+        </div>
+
+        <!-- PRICE DATA -->
+        <div class="section-header">💰 OHLCV Price Data</div>
+        <div class="predict-grid mb-3">
+          <div class="form-group">
+            <label class="form-label">Open (₹)</label>{{ form.Open }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">High (₹)</label>{{ form.High }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Low (₹)</label>{{ form.Low }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Close (₹)</label>{{ form.Close }}
+          </div>
+          <div class="form-group" style="grid-column:span 2">
+            <label class="form-label">Volume</label>{{ form.Volume }}
+          </div>
+        </div>
+
+        <!-- MOVING AVERAGES -->
+        <div class="section-header">📊 Moving Averages</div>
+        <div class="predict-grid mb-3">
+          <div class="form-group">
+            <label class="form-label">MA 10 (₹)</label>{{ form.MA_10 }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">MA 20 (₹)</label>{{ form.MA_20 }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">MA 50 (₹)</label>{{ form.MA_50 }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">EMA 12 (₹)</label>{{ form.EMA_12 }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">EMA 26 (₹)</label>{{ form.EMA_26 }}
+          </div>
+        </div>
+
+        <!-- OSCILLATORS -->
+        <div class="section-header">📉 Momentum Indicators</div>
+        <div class="predict-grid mb-3">
+          <div class="form-group">
+            <label class="form-label">MACD</label>{{ form.MACD }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">RSI (0–100)</label>{{ form.RSI }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Volume MA</label>{{ form.Volume_MA }}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:1rem;align-items:center">
+          <button type="submit" class="btn btn-primary" id="submit-btn">
+            🔮 Generate Prediction
+          </button>
+          <button type="reset" class="btn btn-outline">↺ Reset</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- RESULT PANEL -->
+    {% if result %}
+    <div>
+      <h2 class="section-title">📊 Prediction Result</h2>
+
+      <div class="result-card">
+        <div class="text-muted" style="font-size:.82rem;margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.08em">{{ result.symbol }} · Next Day Close</div>
+        <div class="result-price">₹{{ result.predicted_price }}</div>
+        <div class="mt-2">
+          <span style="font-size:1.5rem;font-weight:800" class="signal-{{ result.signal|lower }}">
+            {% if result.signal == 'BUY' %}📈{% elif result.signal == 'SELL' %}📉{% else %}➡️{% endif %}
+            {{ result.signal }}
+          </span>
+        </div>
+        <div class="mt-2 text-muted" style="font-size:.9rem">
+          Change: <strong class="{% if result.change_pct >= 0 %}text-green{% else %}text-red{% endif %}">
+            {% if result.change_pct >= 0 %}+{% endif %}{{ result.change_pct }}%
+          </strong>
+          from ₹{{ result.close_price }}
+        </div>
+      </div>
+
+      <!-- CONFIDENCE -->
+      <div class="card mt-2">
+        <div class="flex justify-between mb-1">
+          <span class="text-muted" style="font-size:.85rem">Model Confidence</span>
+          <span class="font-bold text-accent">{{ result.confidence }}%</span>
+        </div>
+        <div class="confidence-bar">
+          <div class="confidence-fill" style="width:{{ result.confidence }}%"></div>
+        </div>
+        <div class="text-muted mt-1" style="font-size:.78rem">{{ result.model_used }}</div>
+      </div>
+
+      <!-- METRICS -->
+      <div class="card mt-2">
+        <div class="section-header">📐 Input Summary</div>
+        <table style="width:100%;font-size:.85rem">
+          <tr><td class="text-muted" style="padding:.3rem 0">Symbol</td><td class="font-bold text-right">{{ result.symbol }}</td></tr>
+          <tr><td class="text-muted" style="padding:.3rem 0">Close Price</td><td style="text-align:right">₹{{ result.close_price }}</td></tr>
+          <tr><td class="text-muted" style="padding:.3rem 0">Predicted</td><td class="font-bold text-accent" style="text-align:right">₹{{ result.predicted_price }}</td></tr>
+          <tr><td class="text-muted" style="padding:.3rem 0">Change</td>
+            <td class="{% if result.change_pct >= 0 %}text-green{% else %}text-red{% endif %}" style="text-align:right;font-weight:700">
+              {% if result.change_pct >= 0 %}+{% endif %}{{ result.change_pct }}%
+            </td>
+          </tr>
+          <tr><td class="text-muted" style="padding:.3rem 0">Signal</td>
+            <td class="signal-{{ result.signal|lower }}" style="text-align:right;font-weight:700">{{ result.signal }}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card mt-2" style="background:rgba(255,214,0,.05);border-color:rgba(255,214,0,.2)">
+        <p style="font-size:.8rem;color:var(--yellow)">⚠️ <strong>Disclaimer:</strong> This prediction is generated by an AI model for educational purposes only. It is not financial advice. Always consult a qualified financial advisor before making investment decisions.</p>
+      </div>
+
+      <a href="{% url 'results' %}" class="btn btn-outline mt-2" style="width:100%;justify-content:center">📊 View All Results</a>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('predict-form').addEventListener('submit', function() {
+  const btn = document.getElementById('submit-btn');
+  btn.textContent = '⏳ Processing...';
+  btn.disabled = true;
+});
+</script>
+{% endblock %}
